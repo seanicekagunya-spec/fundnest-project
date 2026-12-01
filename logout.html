@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FundNest — Signed Out</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="page-auth">
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-icon">F</span>
+        <span>FundNest<span class="accent">.kenya</span></span>
+      </a>
+    </div>
+  </header>
+
+  <main class="auth-wrapper">
+    <div class="auth-box">
+      <div class="card auth-card text-center">
+        <div class="icon-box icon-green">&#10003;</div>
+        <h2 class="mb-16">You Have Signed Out</h2>
+        <p id="logoutStatus" class="muted text-sm mb-24">
+          Closing your FundNest session and recording your audit trail...
+        </p>
+        <div class="hero-cta">
+          <a href="login.html" class="btn btn-primary">Sign In Again</a>
+          <a href="index.html" class="btn btn-outline">Return to Home</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (async function terminateSession() {
+      sessionStorage.removeItem('sgms_user');
+      try {
+        await fetch('logout.php', {
+          method: 'POST',
+          credentials: 'same-origin'
+        });
+        document.getElementById('logoutStatus').textContent =
+          'Your session has been securely closed and logged in the system audit trail.';
+      } catch (e) {
+        document.getElementById('logoutStatus').textContent =
+          'Local session cleared. You may safely close this window or sign in again.';
+      }
+    })();
+  </script>
+</body>
+</html>

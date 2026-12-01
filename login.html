@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FundNest — Sign In &amp; Register</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="page-auth">
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-icon">F</span>
+        <span>FundNest<span class="accent"> Kenya</span></span>
+      </a>
+      <a href="index.html" class="btn btn-outline btn-sm">&larr; Back to Home</a>
+    </div>
+  </header>
+
+  <main class="auth-wrapper">
+    <div class="auth-box">
+      <div class="card auth-card">
+
+        <div class="mode-tabs">
+          <button type="button" id="tabLogin" class="mode-tab active">Sign In</button>
+          <button type="button" id="tabRegister" class="mode-tab">Create Account</button>
+        </div>
+
+        <div id="authAlert" class="alert hidden"></div>
+
+        <!-- SIGN IN FORM -->
+        <form id="loginForm">
+          <div class="form-group">
+            <label>Quick Role Preview / Hint</label>
+            <div class="role-grid">
+              <button type="button" class="role-btn active" data-role="Member" data-email="member@sgms.co.ke">Member</button>
+              <button type="button" class="role-btn" data-role="Treasurer" data-email="treasurer@sgms.co.ke">Treasurer</button>
+              <button type="button" class="role-btn" data-role="Chairperson" data-email="chair@sgms.co.ke">Chairperson</button>
+              <button type="button" class="role-btn" data-role="Administrator" data-email="admin@sgms.co.ke">Administrator</button>
+            </div>
+            <p id="roleHint" class="role-hint">Demo account: <strong>member@sgms.co.ke</strong> | Password: <strong>Password@123</strong></p>
+          </div>
+
+          <div class="form-group">
+            <label for="loginIdentifier">Email or Kenyan Phone (+254...)</label>
+            <input type="text" id="loginIdentifier" value="member@sgms.co.ke" required>
+          </div>
+
+          <div class="form-group">
+            <label for="loginPassword">Password</label>
+            <input type="password" id="loginPassword" value="Password@123" required>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Sign In to Dashboard</button>
+        </form>
+
+        <!-- REGISTER FORM -->
+        <form id="registerForm" class="hidden">
+          <div class="form-group">
+            <label for="regName">Full Name</label>
+            <input type="text" id="regName" placeholder="e.g. Jane Wambui" required>
+          </div>
+
+          <div class="form-group">
+            <label for="regPhone">Kenyan Phone Number</label>
+            <input type="tel" id="regPhone" placeholder="+254712345678" required>
+          </div>
+
+          <div class="form-group">
+            <label for="regEmail">Email Address</label>
+            <input type="email" id="regEmail" placeholder="jane@example.co.ke" required>
+          </div>
+
+          <div class="form-group">
+            <label for="regRole">Account Role</label>
+            <select id="regRole" required>
+              <option value="Member">Member</option>
+              <option value="Treasurer">Treasurer</option>
+              <option value="Chairperson">Chairperson</option>
+              <option value="Administrator">Administrator</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="regPassword">Password (min 6 characters)</label>
+            <input type="password" id="regPassword" minlength="6" placeholder="Create a strong password" required>
+          </div>
+
+          <button type="submit" class="btn btn-emerald btn-block">Create Account</button>
+        </form>
+
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const tabLogin = document.getElementById('tabLogin');
+    const tabRegister = document.getElementById('tabRegister');
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+    const authAlert = document.getElementById('authAlert');
+
+    function showAuthAlert(msg, isError = true) {
+      authAlert.textContent = msg;
+      authAlert.className = 'alert ' + (isError ? 'alert-danger' : 'alert-success');
+      authAlert.classList.remove('hidden');
+    }
+
+    function switchMode(mode) {
+      authAlert.classList.add('hidden');
+      if (mode === 'register') {
+        tabRegister.classList.add('active');
+        tabLogin.classList.remove('active');
+        registerForm.classList.remove('hidden');
+        loginForm.classList.add('hidden');
+      } else {
+        tabLogin.classList.add('active');
+        tabRegister.classList.remove('active');
+        loginForm.classList.remove('hidden');
+        registerForm.classList.add('hidden');
+      }
+    }
+
+    tabLogin.addEventListener('click', () => switchMode('login'));
+    tabRegister.addEventListener('click', () => switchMode('register'));
+
+    if (window.location.hash === '#register') {
+      switchMode('register');
+    }
+
+    // Role quick-fill buttons on Sign In
+    document.querySelectorAll('.role-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const email = btn.dataset.email;
+        document.getElementById('loginIdentifier').value = email;
+        document.getElementById('loginPassword').value = 'Password@123';
+        document.getElementById('roleHint').innerHTML =
+          `Demo ${btn.dataset.role}: <strong>${email}</strong> | Password: <strong>Password@123</strong>`;
+      });
+    });
+
+    async function postJSON(url, payload) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const json = await postJSON('login.php', {
+          identifier: document.getElementById('loginIdentifier').value,
+          password: document.getElementById('loginPassword').value
+        });
+        if (!json.success) {
+          showAuthAlert(json.message, true);
+          return;
+        }
+        sessionStorage.setItem('sgms_user', JSON.stringify(json.data));
+        window.location.href = 'dashboard.html';
+      } catch (err) {
+        showAuthAlert('Unable to connect to login.php. Ensure Apache & MySQL are running in XAMPP.', true);
+      }
+    });
+
+    registerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const json = await postJSON('register.php', {
+          full_name: document.getElementById('regName').value,
+          phone: document.getElementById('regPhone').value,
+          email: document.getElementById('regEmail').value,
+          role: document.getElementById('regRole').value,
+          password: document.getElementById('regPassword').value
+        });
+        if (!json.success) {
+          showAuthAlert(json.message, true);
+          return;
+        }
+        switchMode('login');
+        document.getElementById('loginIdentifier').value = json.data.email;
+        document.getElementById('loginPassword').value = '';
+        showAuthAlert(json.message, false);
+      } catch (err) {
+        showAuthAlert('Unable to connect to register.php. Ensure Apache & MySQL are running in XAMPP.', true);
+      }
+    });
+  </script>
+</body>
+</html>
